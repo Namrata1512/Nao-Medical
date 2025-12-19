@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@theme {
+  --color-medical-blue: #2563eb;
+  --color-medical-light: #f8fafc;
+}
+
+/* Base Layout Fixes */
+html, body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--color-medical-light);
+  font-family: 'Inter', sans-serif;
+  overflow: hidden; /* Prevents awkward mobile scrolling */
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+.mic-pulse {
+  animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
