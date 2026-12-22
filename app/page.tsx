@@ -1,13 +1,43 @@
 "use client";
 import React, { useState } from 'react';
-import { Mic, Volume2, ShieldCheck, Languages, RefreshCcw, FileText, Trash2, Square } from 'lucide-react';
+import { Mic, Volume2, ShieldCheck, Languages, RefreshCcw, FileText, Trash2, Square, Pill, Plus, X } from 'lucide-react';
 import { useSpeech } from '@/lib/hooks/useSpeech';
+
+interface PrescriptionDraft {
+  id: string;
+  patientName: string;
+  dateOfBirth: string;
+  medication: string;
+  strength: string;
+  route: string;
+  directions: string;
+  duration: string;
+  quantity: string;
+  refills: string;
+  pharmacy: string;
+}
+
+const emptyPrescription: Omit<PrescriptionDraft, 'id'> = {
+  patientName: '',
+  dateOfBirth: '',
+  medication: '',
+  strength: '',
+  route: '',
+  directions: '',
+  duration: '',
+  quantity: '',
+  refills: '0',
+  pharmacy: '',
+};
 
 export default function MedicalApp() {
   const [data, setData] = useState({ original: '', translation: '' });
   const [targetLang, setTargetLang] = useState('English');
   const [isLoading, setIsLoading] = useState(false);
   const [isSummaryMode, setIsSummaryMode] = useState(false);
+  const [activeView, setActiveView] = useState<'translate' | 'prescribe'>('translate');
+  const [prescriptionForm, setPrescriptionForm] = useState(emptyPrescription);
+  const [prescriptions, setPrescriptions] = useState<PrescriptionDraft[]>([]);
 
   const handleTranslate = async (text: string) => {
     if (!text) return;
@@ -38,6 +68,14 @@ export default function MedicalApp() {
   const clearSession = () => {
     setData({ original: '', translation: '' });
     setIsSummaryMode(false);
+    setPrescriptionForm(emptyPrescription);
+    setPrescriptions([]);
+  };
+
+  const addPrescription = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPrescriptions((current) => [...current, { ...prescriptionForm, id: crypto.randomUUID() }]);
+    setPrescriptionForm(emptyPrescription);
   };
 
   return (
@@ -55,7 +93,27 @@ export default function MedicalApp() {
       </header>
 
       <main className="flex-1 overflow-y-auto p-4 space-y-6">
+        <nav className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-200 p-1" aria-label="Clinical tools">
+          <button
+            type="button"
+            onClick={() => setActiveView('translate')}
+            aria-current={activeView === 'translate' ? 'page' : undefined}
+            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-colors ${activeView === 'translate' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+          >
+            <Languages size={17} /> Translation
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('prescribe')}
+            aria-current={activeView === 'prescribe' ? 'page' : undefined}
+            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold transition-colors ${activeView === 'prescribe' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+          >
+            <Pill size={17} /> Prescription drafts
+          </button>
+        </nav>
 
+        {activeView === 'translate' ? (
+          <>
         {/* Patient Section with Integrated Mic */}
         <div className="space-y-2">
           <div className="flex justify-between items-center px-2">
@@ -123,8 +181,174 @@ export default function MedicalApp() {
 
         <div className="flex items-center justify-center gap-2 text-slate-400 py-4">
           <ShieldCheck size={14} />
-          <span className="text-[10px] font-medium uppercase tracking-widest">End-to-End Encrypted Session</span>
+          <span className="text-[10px] font-medium uppercase tracking-widest">No prescription orders are sent from this app</span>
         </div>
+          </>
+        ) : (
+          <section className="space-y-5" aria-labelledby="prescription-title">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-blue-700">Clinician-entered details</p>
+              <h1 id="prescription-title" className="mt-1 text-2xl font-bold text-slate-900">Prescription drafts</h1>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                Enter the medication and instructions you have independently determined. This tool does not recommend
+                medications or doses and does not send prescriptions to a pharmacy.
+              </p>
+            </div>
+
+            <form onSubmit={addPrescription} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="font-bold text-slate-800">Patient and prescription</h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Patient name
+                  <input
+                    required
+                    autoComplete="name"
+                    value={prescriptionForm.patientName}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, patientName: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Date of birth
+                  <input
+                    required
+                    type="date"
+                    value={prescriptionForm.dateOfBirth}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, dateOfBirth: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Medication
+                  <input
+                    required
+                    value={prescriptionForm.medication}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, medication: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Strength
+                  <input
+                    required
+                    placeholder="As determined by prescriber"
+                    value={prescriptionForm.strength}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, strength: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Route
+                  <input
+                    required
+                    placeholder="e.g. oral, topical"
+                    value={prescriptionForm.route}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, route: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Duration <span className="font-normal text-slate-400">(optional)</span>
+                  <input
+                    placeholder="As determined by prescriber"
+                    value={prescriptionForm.duration}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, duration: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700 sm:col-span-2">
+                  Directions
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Enter the complete directions for use"
+                    value={prescriptionForm.directions}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, directions: event.target.value })}
+                    className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Quantity
+                  <input
+                    required
+                    value={prescriptionForm.quantity}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, quantity: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700">
+                  Refills
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={prescriptionForm.refills}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, refills: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-semibold text-slate-700 sm:col-span-2">
+                  Pharmacy
+                  <input
+                    required
+                    value={prescriptionForm.pharmacy}
+                    onChange={(event) => setPrescriptionForm({ ...prescriptionForm, pharmacy: event.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+              </div>
+              <button
+                type="submit"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 font-bold text-white transition-colors hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              >
+                <Plus size={18} /> Add to draft
+              </button>
+            </form>
+
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950" role="note">
+              <strong>Draft only.</strong> Verify patient identity, allergies, medication, strength, route, directions,
+              quantity, refills, and pharmacy. Review and enter any final order in your authorized prescribing system.
+              Drafts stay in this page&apos;s temporary state and are cleared when you clear the session or refresh.
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="font-bold text-slate-800">Draft list ({prescriptions.length})</h2>
+              {prescriptions.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500">
+                  No prescription drafts yet.
+                </p>
+              ) : prescriptions.map((prescription) => (
+                <article key={prescription.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="break-words font-bold text-slate-900">{prescription.medication} · {prescription.strength}</h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {prescription.patientName} · DOB {prescription.dateOfBirth}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPrescriptions((current) => current.filter((item) => item.id !== prescription.id))}
+                      aria-label={`Remove ${prescription.medication} draft`}
+                      className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    <div><dt className="font-semibold text-slate-500">Route</dt><dd className="break-words text-slate-800">{prescription.route}</dd></div>
+                    <div><dt className="font-semibold text-slate-500">Duration</dt><dd className="break-words text-slate-800">{prescription.duration || 'Not specified'}</dd></div>
+                    <div className="col-span-2"><dt className="font-semibold text-slate-500">Directions</dt><dd className="break-words text-slate-800">{prescription.directions}</dd></div>
+                    <div><dt className="font-semibold text-slate-500">Quantity</dt><dd className="break-words text-slate-800">{prescription.quantity}</dd></div>
+                    <div><dt className="font-semibold text-slate-500">Refills</dt><dd className="text-slate-800">{prescription.refills}</dd></div>
+                    <div className="col-span-2"><dt className="font-semibold text-slate-500">Pharmacy</dt><dd className="break-words text-slate-800">{prescription.pharmacy}</dd></div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

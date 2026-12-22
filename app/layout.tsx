@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Nao Medical | AI Clinical Translator",
-  description: "Real-time medical translation for patients and providers.",
+  title: "Nao Medical | Clinical Translator and Prescription Drafts",
+  description: "Real-time medical translation and clinician-entered prescription drafts.",
 };
 
 export default function RootLayout({

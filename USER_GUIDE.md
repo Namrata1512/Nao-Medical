@@ -17,3 +17,10 @@ Use the dropdown in the header to select the **Target Language** (English, Spani
 
 ### 5. Privacy
 - Tap the **Trash Icon** in the header to instantly wipe the current session.
+
+### 6. Prescription Drafts
+- Open **Prescription drafts** to prepare a medication order using details determined by the licensed prescriber.
+- Enter the patient's name and date of birth, medication, strength, route, directions, quantity, refills, and pharmacy. Duration is optional.
+- Add the details to the temporary draft list and remove any draft with its **X** button.
+- Drafts are held only in page memory; clearing the session or refreshing the page removes them.
+- This tool does not recommend medications or doses, verify clinical appropriateness, or send an order to a pharmacy. Verify the patient and every prescription detail, then enter any final order in an authorized prescribing system.
