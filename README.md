@@ -22,6 +22,8 @@ The application is built with a modern **Next.js 15+** stack, focusing on low la
 
 * `📁 app/api/translate/route.ts`
 **The Clinical Brain:** A secure server-side route that handles POST requests. It utilizes GPT-4o to perform "Medical Post-Processing," ensuring phonetic misspellings of medications (e.g., *"mef-form-in"*) are corrected to standard nomenclature (*"Metformin"*) before translation.
+* `📁 app/api/symptom-summary/route.ts`
+**Clinician Review Aid:** Uses GPT-4o to create a neutral symptom summary, clarifying questions, and up to three general prevention topics to consider discussing. It does not provide diagnoses, medication, home remedies, treatment instructions, or triage recommendations.
 * `📁 app/page.tsx`
 **The Interface:** A stateless React Client Component. It manages the dual-transcript display logic and switches between **Translation Mode** and **SOAP Note Summary Mode**.
 * `📁 lib/hooks/useSpeech.ts`
@@ -40,10 +42,11 @@ This project was developed using a "Human-in-the-Loop" AI workflow to maximize s
 
 ---
 
-## 🔒 Security, Privacy & HIPAA Compliance
+## 🔒 Security, Privacy & Clinical Use
 
-Given the healthcare context, security was integrated into the architectural design:
+Given the healthcare context, patient data handling needs to be considered before using the application:
 
-* **Zero-Persistence (Stateless):** No patient data or transcripts are stored in any database or server-side logs. All data lives in volatile memory (React State) and is destroyed upon page refresh or session clearing.
-* **Environment Protection:** OpenAI API keys are strictly server-side. No sensitive credentials are exposed to the client browser.
-* **Explicit Data Control:** A "Clear Session" feature allows providers to wipe the interface immediately after a patient encounter, adhering to digital room-clearing protocols.
+* **AI processing:** Symptom text submitted for summaries is sent to the server's configured OpenAI service. Use this feature only when that service and account are approved for the clinical data being entered; review the applicable data-handling terms.
+* **Session state:** Prescription drafts, transcripts, and generated summaries are held in browser memory and cleared on refresh or when the session is cleared. This describes app behavior and does not guarantee how an external AI service handles submitted data.
+* **Environment protection:** The OpenAI API key is read on the server and is not exposed to the client.
+* **Compliance:** This application does not establish HIPAA compliance or replace an approved clinical record or prescribing system.
