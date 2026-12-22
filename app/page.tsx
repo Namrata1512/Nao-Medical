@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Mic, Volume2, ShieldCheck, Languages, RefreshCcw, FileText, Trash2, Square, Pill, Plus, X } from 'lucide-react';
 import { useSpeech } from '@/lib/hooks/useSpeech';
 
@@ -15,6 +15,28 @@ interface PrescriptionDraft {
   quantity: string;
   refills: string;
   pharmacy: string;
+}
+
+interface SymptomSummary {
+  summary: string;
+  followUpQuestions: string[];
+}
+
+function isSymptomSummary(value: unknown): value is SymptomSummary {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('summary' in value) ||
+    !('followUpQuestions' in value)
+  ) {
+    return false;
+  }
+
+  return (
+    typeof value.summary === 'string' &&
+    Array.isArray(value.followUpQuestions) &&
+    value.followUpQuestions.every((question: unknown) => typeof question === 'string')
+  );
 }
 
 const emptyPrescription: Omit<PrescriptionDraft, 'id'> = {
@@ -38,9 +60,18 @@ export default function MedicalApp() {
   const [activeView, setActiveView] = useState<'translate' | 'prescribe'>('translate');
   const [prescriptionForm, setPrescriptionForm] = useState(emptyPrescription);
   const [prescriptions, setPrescriptions] = useState<PrescriptionDraft[]>([]);
+  const [symptomSummary, setSymptomSummary] = useState<SymptomSummary | null>(null);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
+  const summaryRequestRef = useRef<AbortController | null>(null);
 
   const handleTranslate = async (text: string) => {
     if (!text) return;
+    summaryRequestRef.current?.abort();
+    summaryRequestRef.current = null;
+    setIsGeneratingSummary(false);
+    setSymptomSummary(null);
+    setSummaryError('');
     setIsLoading(true);
     try {
       const res = await fetch('/api/translate', {
@@ -66,16 +97,66 @@ export default function MedicalApp() {
   };
 
   const clearSession = () => {
+    summaryRequestRef.current?.abort();
+    summaryRequestRef.current = null;
     setData({ original: '', translation: '' });
     setIsSummaryMode(false);
     setPrescriptionForm(emptyPrescription);
     setPrescriptions([]);
+    setSymptomSummary(null);
+    setIsGeneratingSummary(false);
+    setSummaryError('');
   };
 
   const addPrescription = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPrescriptions((current) => [...current, { ...prescriptionForm, id: crypto.randomUUID() }]);
     setPrescriptionForm(emptyPrescription);
+  };
+
+  const generateSymptomSummary = async () => {
+    if (!data.original.trim()) return;
+
+    summaryRequestRef.current?.abort();
+    const controller = new AbortController();
+    summaryRequestRef.current = controller;
+    setIsGeneratingSummary(true);
+    setSummaryError('');
+    setSymptomSummary(null);
+    try {
+      const response = await fetch('/api/symptom-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: data.original, targetLang }),
+        signal: controller.signal,
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const errorMessage =
+          typeof result === 'object' &&
+          result !== null &&
+          'error' in result &&
+          typeof result.error === 'string'
+            ? result.error
+            : 'Unable to generate a symptom summary.';
+        setSummaryError(errorMessage);
+        return;
+      }
+      if (!isSymptomSummary(result)) {
+        setSummaryError('The AI service returned an invalid summary. Please try again.');
+        return;
+      }
+      setSymptomSummary(result);
+    } catch {
+      if (!controller.signal.aborted) {
+        setSummaryError('Unable to generate a symptom summary right now.');
+      }
+    } finally {
+      if (summaryRequestRef.current === controller) {
+        summaryRequestRef.current = null;
+        setIsGeneratingSummary(false);
+      }
+    }
   };
 
   return (
@@ -178,6 +259,49 @@ export default function MedicalApp() {
             </button>
           )}
         </div>
+
+        <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="symptom-summary-title">
+          <div>
+            <h2 id="symptom-summary-title" className="font-bold text-slate-900">AI symptom summary</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+              Creates a neutral summary of the patient&apos;s reported symptoms and questions to clarify missing details.
+              It does not provide diagnoses, medication, treatment, or triage recommendations.
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              Patient text is sent to the server&apos;s configured OpenAI service for processing. Use only where that
+              service is approved for the clinical data you enter.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={generateSymptomSummary}
+            disabled={!data.original.trim() || isGeneratingSummary || isLoading || isListening}
+            className="w-full rounded-xl bg-indigo-700 px-4 py-3 font-bold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            {isGeneratingSummary ? 'Preparing summary...' : 'Summarize symptoms'}
+          </button>
+          {summaryError && <p className="text-sm text-red-700" role="alert">{summaryError}</p>}
+          {symptomSummary && (
+            <div className="space-y-3 rounded-2xl bg-indigo-50 p-4 text-slate-800" aria-live="polite">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-indigo-900">Reported symptoms</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{symptomSummary.summary}</p>
+              </div>
+              {symptomSummary.followUpQuestions.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-indigo-900">Questions to clarify</h3>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                    {symptomSummary.followUpQuestions.map((question, index) => <li key={`${index}-${question}`}>{question}</li>)}
+                  </ul>
+                </div>
+              )}
+              <p className="border-t border-indigo-200 pt-2 text-xs leading-relaxed text-slate-600">
+                AI-generated draft for clinician review. Confirm the summary and answers with the patient; it is not
+                a diagnosis or a treatment recommendation.
+              </p>
+            </div>
+          )}
+        </section>
 
         <div className="flex items-center justify-center gap-2 text-slate-400 py-4">
           <ShieldCheck size={14} />

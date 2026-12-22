@@ -24,3 +24,9 @@ Use the dropdown in the header to select the **Target Language** (English, Spani
 - Add the details to the temporary draft list and remove any draft with its **X** button.
 - Drafts are held only in page memory; clearing the session or refreshing the page removes them.
 - This tool does not recommend medications or doses, verify clinical appropriateness, or send an order to a pharmacy. Verify the patient and every prescription detail, then enter any final order in an authorized prescribing system.
+
+### 7. AI Symptom Summary
+- After patient speech has been translated, select **Summarize symptoms** to create a neutral summary and questions that may clarify missing details.
+- Review the summary with the patient; the model can make mistakes and does not provide diagnoses, medication, treatment, or triage recommendations.
+- The patient's text is sent to the server's configured OpenAI service for processing. Use this feature only where that service is approved for the clinical data entered.
+- The server requires an `OPENAI_API_KEY`; if it is not configured, symptom summaries are unavailable.
