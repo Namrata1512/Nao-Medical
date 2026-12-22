@@ -2,6 +2,13 @@
 import React, { useRef, useState } from 'react';
 import { Mic, Volume2, ShieldCheck, Languages, RefreshCcw, FileText, Trash2, Square, Pill, Plus, X } from 'lucide-react';
 import { useSpeech } from '@/lib/hooks/useSpeech';
+import { isSymptomSummary } from '@/lib/symptomSummary.mjs';
+
+interface SymptomSummary {
+  summary: string;
+  followUpQuestions: string[];
+  preventionTopics: string[];
+}
 
 interface PrescriptionDraft {
   id: string;
@@ -15,32 +22,6 @@ interface PrescriptionDraft {
   quantity: string;
   refills: string;
   pharmacy: string;
-}
-
-interface SymptomSummary {
-  summary: string;
-  followUpQuestions: string[];
-  preventionTopics: string[];
-}
-
-function isSymptomSummary(value: unknown): value is SymptomSummary {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    !('summary' in value) ||
-    !('followUpQuestions' in value) ||
-    !('preventionTopics' in value)
-  ) {
-    return false;
-  }
-
-  return (
-    typeof value.summary === 'string' &&
-    Array.isArray(value.followUpQuestions) &&
-    value.followUpQuestions.every((question: unknown) => typeof question === 'string') &&
-    Array.isArray(value.preventionTopics) &&
-    value.preventionTopics.every((topic: unknown) => typeof topic === 'string')
-  );
 }
 
 const emptyPrescription: Omit<PrescriptionDraft, 'id'> = {
