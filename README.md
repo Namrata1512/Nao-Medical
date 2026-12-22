@@ -23,7 +23,7 @@ The application is built with a modern **Next.js 15+** stack, focusing on low la
 * `📁 app/api/translate/route.ts`
 **The Clinical Brain:** A secure server-side route that handles POST requests. It utilizes GPT-4o to perform "Medical Post-Processing," ensuring phonetic misspellings of medications (e.g., *"mef-form-in"*) are corrected to standard nomenclature (*"Metformin"*) before translation.
 * `📁 app/api/symptom-summary/route.ts`
-**Clinician Review Aid:** Uses GPT-4o to create a neutral summary of reported symptoms and clarifying questions. It is explicitly instructed not to provide diagnoses, medication, treatment, or triage recommendations.
+**Clinician Review Aid:** Uses GPT-4o to create a neutral symptom summary, clarifying questions, and up to three general prevention topics to consider discussing. It does not provide diagnoses, medication, home remedies, treatment instructions, or triage recommendations.
 * `📁 app/page.tsx`
 **The Interface:** A stateless React Client Component. It manages the dual-transcript display logic and switches between **Translation Mode** and **SOAP Note Summary Mode**.
 * `📁 lib/hooks/useSpeech.ts`

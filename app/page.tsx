@@ -20,6 +20,7 @@ interface PrescriptionDraft {
 interface SymptomSummary {
   summary: string;
   followUpQuestions: string[];
+  preventionTopics: string[];
 }
 
 function isSymptomSummary(value: unknown): value is SymptomSummary {
@@ -27,7 +28,8 @@ function isSymptomSummary(value: unknown): value is SymptomSummary {
     typeof value !== 'object' ||
     value === null ||
     !('summary' in value) ||
-    !('followUpQuestions' in value)
+    !('followUpQuestions' in value) ||
+    !('preventionTopics' in value)
   ) {
     return false;
   }
@@ -35,7 +37,9 @@ function isSymptomSummary(value: unknown): value is SymptomSummary {
   return (
     typeof value.summary === 'string' &&
     Array.isArray(value.followUpQuestions) &&
-    value.followUpQuestions.every((question: unknown) => typeof question === 'string')
+    value.followUpQuestions.every((question: unknown) => typeof question === 'string') &&
+    Array.isArray(value.preventionTopics) &&
+    value.preventionTopics.every((topic: unknown) => typeof topic === 'string')
   );
 }
 
@@ -262,10 +266,10 @@ export default function MedicalApp() {
 
         <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="symptom-summary-title">
           <div>
-            <h2 id="symptom-summary-title" className="font-bold text-slate-900">AI symptom summary</h2>
+            <h2 id="symptom-summary-title" className="font-bold text-slate-900">AI symptom summary and prevention topics</h2>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Creates a neutral summary of the patient&apos;s reported symptoms and questions to clarify missing details.
-              It does not provide diagnoses, medication, treatment, or triage recommendations.
+              Creates a neutral symptom summary, questions to clarify missing details, and general prevention topics for
+              clinician review. It does not provide diagnoses, medication, remedies, treatment, or triage recommendations.
             </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-500">
               Patient text is sent to the server&apos;s configured OpenAI service for processing. Use only where that
@@ -278,7 +282,7 @@ export default function MedicalApp() {
             disabled={!data.original.trim() || isGeneratingSummary || isLoading || isListening}
             className="w-full rounded-xl bg-indigo-700 px-4 py-3 font-bold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
-            {isGeneratingSummary ? 'Preparing summary...' : 'Summarize symptoms'}
+            {isGeneratingSummary ? 'Preparing summary...' : 'Generate clinician summary'}
           </button>
           {summaryError && <p className="text-sm text-red-700" role="alert">{summaryError}</p>}
           {symptomSummary && (
@@ -295,9 +299,19 @@ export default function MedicalApp() {
                   </ul>
                 </div>
               )}
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-indigo-900">Prevention topics to discuss</h3>
+                {symptomSummary.preventionTopics.length > 0 ? (
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                    {symptomSummary.preventionTopics.map((topic, index) => <li key={`${index}-${topic}`}>{topic}</li>)}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-600">No clearly relevant general prevention topic was identified.</p>
+                )}
+              </div>
               <p className="border-t border-indigo-200 pt-2 text-xs leading-relaxed text-slate-600">
-                AI-generated draft for clinician review. Confirm the summary and answers with the patient; it is not
-                a diagnosis or a treatment recommendation.
+                AI-generated draft for clinician review. Confirm the summary and answers with the patient, and decide
+                whether a prevention topic is appropriate. These are discussion topics, not instructions or treatment advice.
               </p>
             </div>
           )}

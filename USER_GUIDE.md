@@ -26,7 +26,8 @@ Use the dropdown in the header to select the **Target Language** (English, Spani
 - This tool does not recommend medications or doses, verify clinical appropriateness, or send an order to a pharmacy. Verify the patient and every prescription detail, then enter any final order in an authorized prescribing system.
 
 ### 7. AI Symptom Summary
-- After patient speech has been translated, select **Summarize symptoms** to create a neutral summary and questions that may clarify missing details.
-- Review the summary with the patient; the model can make mistakes and does not provide diagnoses, medication, treatment, or triage recommendations.
+- After patient speech has been translated, select **Generate clinician summary** to create a neutral summary, questions that may clarify missing details, and general prevention topics for clinician review.
+- Review the summary with the patient; the model can make mistakes and does not provide diagnoses, medication, home remedies, treatment instructions, or triage recommendations.
+- Prevention topics are discussion prompts, not instructions. The model limits them to relevant trigger or irritant exposure, hygiene education, or symptom tracking; a clinician decides whether any topic is appropriate.
 - The patient's text is sent to the server's configured OpenAI service for processing. Use this feature only where that service is approved for the clinical data entered.
 - The server requires an `OPENAI_API_KEY`; if it is not configured, symptom summaries are unavailable.
