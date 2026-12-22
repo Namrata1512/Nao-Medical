@@ -1,37 +1,6 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
-
-const supportedLanguages = ['English', 'Spanish', 'Hindi'] as const;
-
-interface SymptomSummary {
-  summary: string;
-  followUpQuestions: string[];
-  preventionTopics: string[];
-}
-
-function isSupportedLanguage(value: unknown): value is typeof supportedLanguages[number] {
-  return typeof value === 'string' && supportedLanguages.some((language) => language === value);
-}
-
-function isSymptomSummary(value: unknown): value is SymptomSummary {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    !('summary' in value) ||
-    !('followUpQuestions' in value) ||
-    !('preventionTopics' in value)
-  ) {
-    return false;
-  }
-
-  return (
-    typeof value.summary === 'string' &&
-    Array.isArray(value.followUpQuestions) &&
-    value.followUpQuestions.every((question: unknown) => typeof question === 'string') &&
-    Array.isArray(value.preventionTopics) &&
-    value.preventionTopics.every((topic: unknown) => typeof topic === 'string')
-  );
-}
+import { isSupportedLanguage, isSymptomSummary, limitSymptomSummary } from '@/lib/symptomSummary.mjs';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -88,11 +57,7 @@ Prevention topics are discussion topics only, not instructions to the patient. I
       return NextResponse.json({ error: 'The AI service returned an invalid summary.' }, { status: 502 });
     }
 
-    return NextResponse.json({
-      summary: result.summary,
-      followUpQuestions: result.followUpQuestions.slice(0, 5),
-      preventionTopics: result.preventionTopics.slice(0, 3),
-    });
+    return NextResponse.json(limitSymptomSummary(result));
   } catch {
     return NextResponse.json({ error: 'Unable to generate a symptom summary right now.' }, { status: 502 });
   }
